@@ -1,0 +1,197 @@
+{% extends 'shop/admin_base.html' %}
+
+{% block title %}Accounts &amp; Ownership — KapeCraft Admin{% endblock %}
+
+{% block content %}
+<div class="adm-page-head">
+  <div>
+    <h1 class="adm-title">Accounts &amp; Ownership</h1>
+    <p class="adm-subtitle">Create accounts, assign roles, and manage shop ownership.</p>
+  </div>
+</div>
+
+{% if owner_profile %}
+  <div class="owner-banner">
+    <div>
+      <div style="font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: #f3d7b3; font-weight: 700;">Shop Owner</div>
+      <div style="font-size: 20px; font-weight: 800; margin-top: 2px;">
+        {{ owner_profile.user.get_full_name|default:owner_profile.user.username }}
+        <span style="font-size: 14px; font-weight: 500; opacity: 0.85;">(@{{ owner_profile.user.username }})</span>
+      </div>
+      <div style="font-size: 13px; opacity: 0.82; margin-top: 2px;">
+        Protected account &middot; Full ownership of KapeCraft products, sales, staff roles, and ownership transfer.
+      </div>
+    </div>
+    <span class="badge badge-owner" style="border: 1px solid rgba(255,255,255,0.3); font-size: 13px; padding: 6px 14px;">&#9733; Primary Owner</span>
+  </div>
+{% endif %}
+
+<section class="panel">
+  <div class="panel-head">
+    <h2 class="panel-title">Create New Account</h2>
+    <span style="font-size: 13px; color: var(--ink-muted);">
+      {% if actor_profile.is_owner %}You can create Staff or Customer accounts.{% else %}Staff can create Customer accounts.{% endif %}
+    </span>
+  </div>
+
+  {% if error %}
+    <div class="adm-alerts">
+      <div class="adm-alert error">{{ error }}</div>
+    </div>
+  {% endif %}
+
+  <form method="post" class="form-grid">
+    {% csrf_token %}
+    <div class="form-grid form-grid-3">
+      <div class="field">
+        <label for="id_name">Full Name</label>
+        <input id="id_name" name="name" type="text" class="input" placeholder="e.g. Ana Cruz" value="{{ form_data.name }}" required />
+      </div>
+      <div class="field">
+        <label for="id_username">Username</label>
+        <input id="id_username" name="username" type="text" class="input" placeholder="e.g. anacruz" value="{{ form_data.username }}" required />
+      </div>
+      <div class="field">
+        <label for="id_email">Email (optional)</label>
+        <input id="id_email" name="email" type="email" class="input" placeholder="ana@kapecraft.ph" value="{{ form_data.email }}" />
+      </div>
+    </div>
+
+    <div class="form-grid form-grid-3">
+      <div class="field">
+        <label for="id_password">Password</label>
+        <input id="id_password" name="password" type="password" minlength="6" class="input" placeholder="At least 6 characters" required />
+      </div>
+      <div class="field">
+        <label for="id_role">Account Role</label>
+        <select id="id_role" name="role" class="select">
+          <option value="customer" {% if form_data.role == 'customer' %}selected{% endif %}>Customer</option>
+          {% if actor_profile.is_owner %}
+            <option value="staff" {% if form_data.role == 'staff' %}selected{% endif %}>Staff (Admin Access)</option>
+          {% endif %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="id_default_address">Default Address</label>
+        <input id="id_default_address" name="default_address" type="text" class="input" value="{{ form_data.default_address }}" />
+      </div>
+    </div>
+
+    <div>
+      <button type="submit" class="btn btn-primary">+ Create Account</button>
+    </div>
+  </form>
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <h2 class="panel-title">All Accounts ({{ users|length }})</h2>
+  </div>
+
+  <div class="table-wrap">
+    <table class="adm-table">
+      <thead>
+        <tr>
+          <th>Account</th>
+          <th>Role</th>
+          <th>Owned / Created By</th>
+          <th>Orders</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+          <tr>
+            <td>
+              <div class="prod-cell">
+                <span class="acct-avatar">
+                  {% if u.profile.avatar_url %}
+                    <img src="{{ u.profile.avatar_url }}" alt="{{ u.username }}" />
+                  {% else %}
+                    {{ u.first_name|default:u.username|slice:":1"|upper }}
+                  {% endif %}
+                </span>
+                <div>
+                  <strong>{{ u.get_full_name|default:u.username }}</strong>
+                  <div style="font-size: 12px; color: var(--ink-muted);">@{{ u.username }}{% if u.email %} &middot; {{ u.email }}{% endif %}</div>
+                </div>
+              </div>
+            </td>
+            <td>
+              {% if u.profile.is_owner %}
+                <span class="badge badge-owner">&#9733; Owner</span>
+              {% elif u.profile.role == 'staff' %}
+                <span class="badge badge-staff">Staff</span>
+              {% else %}
+                <span class="badge badge-customer">Customer</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if u.profile.is_owner %}
+                <span style="font-size: 13px; font-weight: 600; color: var(--espresso);">Shop Owner</span>
+              {% elif u.profile.created_by %}
+                <span style="font-size: 13px;">@{{ u.profile.created_by.username }}</span>
+              {% else %}
+                <span style="font-size: 13px; color: var(--ink-muted);">Self-registered</span>
+              {% endif %}
+            </td>
+            <td>{{ u.order_count }}</td>
+            <td>
+              {% if u.is_active %}
+                <span class="badge badge-ok">Active</span>
+              {% else %}
+                <span class="badge badge-danger">Disabled</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if u.profile.is_owner %}
+                <span style="font-size: 12px; color: var(--ink-muted);">Protected</span>
+              {% else %}
+                <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                  {% if actor_profile.is_owner %}
+                    <form method="post" action="{% url 'shop:dashboard_account_action' u.id %}">
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="set_role" />
+                      {% if u.profile.role == 'staff' %}
+                        <input type="hidden" name="role" value="customer" />
+                        <button type="submit" class="btn btn-secondary btn-xs">Make Customer</button>
+                      {% else %}
+                        <input type="hidden" name="role" value="staff" />
+                        <button type="submit" class="btn btn-secondary btn-xs">Make Staff</button>
+                      {% endif %}
+                    </form>
+
+                    {% if u.profile.role == 'staff' and u.is_active %}
+                      <form method="post" action="{% url 'shop:dashboard_account_action' u.id %}" onsubmit="return confirm('Transfer Shop Ownership to @{{ u.username }}? You will become Staff.');">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="transfer_ownership" />
+                        <button type="submit" class="btn btn-secondary btn-xs">Transfer Ownership</button>
+                      </form>
+                    {% endif %}
+                  {% endif %}
+
+                  {% if actor_profile.is_owner or u.profile.created_by_id == user.id %}
+                    {% if u.id != user.id %}
+                      <form method="post" action="{% url 'shop:dashboard_account_action' u.id %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="toggle_active" />
+                        <button type="submit" class="btn btn-secondary btn-xs">{% if u.is_active %}Disable{% else %}Enable{% endif %}</button>
+                      </form>
+                      <form method="post" action="{% url 'shop:dashboard_account_action' u.id %}" onsubmit="return confirm('Delete account @{{ u.username }}?');">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="delete" />
+                        <button type="submit" class="btn btn-danger btn-xs">Delete</button>
+                      </form>
+                    {% endif %}
+                  {% endif %}
+                </div>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

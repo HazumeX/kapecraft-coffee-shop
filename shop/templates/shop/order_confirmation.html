@@ -1,0 +1,61 @@
+{% extends 'shop/base.html' %}
+{% load static %}
+
+{% block title %}Order Confirmed — KapeCraft{% endblock %}
+
+{% block content %}
+<section class="hero-screen" style="background-image: url('{% static 'shop/images/order_success.jpg' %}');">
+  <div class="hero-content" style="justify-content: center;">
+    <div style="text-align: center; padding-top: 12px;">
+      <div class="check-circle" aria-hidden="true">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 13l4 4L19 7"></path>
+        </svg>
+      </div>
+      <h1 style="margin: 0 0 8px; font-size: 30px; font-weight: 800;">Thank you!</h1>
+      <p style="margin: 0 auto; max-width: 290px; font-size: 16px; line-height: 1.45; color: rgba(255,255,255,0.9);">
+        Your order has been placed successfully and our barista is brewing it now.
+      </p>
+    </div>
+
+    <div class="receipt-card">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <div>
+          <div style="font-size: 12px; color: var(--ink-muted); font-weight: 600;">Order Number</div>
+          <div style="font-size: 16px; font-weight: 800; color: var(--espresso);">{{ order.order_number }}</div>
+        </div>
+        <span class="status-pill">{{ order.get_status_display }}</span>
+      </div>
+
+      <div style="border-top: 1px solid var(--border); padding-top: 10px; margin-bottom: 10px;">
+        {% for item in order.items.all %}
+          <div class="summary-row" style="padding: 4px 0; font-size: 14px;">
+            <span>{{ item.quantity }}&times; {{ item.display_name }} ({{ item.size }})</span>
+            <strong>&#8369;{{ item.line_total|floatformat:0 }}</strong>
+          </div>
+        {% endfor %}
+      </div>
+
+      <div style="border-top: 1px solid var(--border); padding-top: 10px; font-size: 13px; color: var(--ink-secondary); display: flex; flex-direction: column; gap: 6px;">
+        <div style="display: flex; justify-content: space-between;">
+          <span>Payment</span>
+          <strong style="color: var(--ink);">{{ order.payment_reference|default:order.get_payment_method_display }}</strong>
+        </div>
+        <div style="display: flex; justify-content: space-between; gap: 12px;">
+          <span>Address</span>
+          <strong style="color: var(--ink); text-align: right;">{{ order.delivery_address }}</strong>
+        </div>
+        <div class="summary-row summary-total" style="margin-top: 4px; padding-top: 10px;">
+          <span>Total Paid</span>
+          <span>&#8369;{{ order.total|floatformat:0 }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+      <a href="{% url 'shop:orders' %}" class="btn btn-light">View My Orders</a>
+      <a href="{% url 'shop:menu' %}" class="btn btn-ghost-light">Back to Menu</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

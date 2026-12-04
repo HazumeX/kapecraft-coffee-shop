@@ -1,0 +1,54 @@
+{% extends 'shop/base.html' %}
+
+{% block title %}My Orders — KapeCraft{% endblock %}
+
+{% block content %}
+<div class="page-pad" style="flex: 1;">
+  <h1 class="page-title">My Orders</h1>
+
+  {% if orders %}
+    {% for order in orders %}
+      <article class="summary-card" style="margin-top: 0; margin-bottom: 14px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+          <div>
+            <div style="font-size: 15px; font-weight: 800; color: var(--espresso);">{{ order.order_number }}</div>
+            <div style="font-size: 12px; color: var(--ink-muted);">{{ order.created_at|date:"M d, Y · g:i A" }}</div>
+          </div>
+          <span class="status-pill">{{ order.get_status_display }}</span>
+        </div>
+
+        <div style="border-top: 1px solid var(--border); padding-top: 8px; margin-bottom: 10px;">
+          {% for item in order.items.all %}
+            <div class="summary-row" style="padding: 3px 0; font-size: 14px;">
+              <span>{{ item.quantity }}&times; {{ item.display_name }} ({{ item.size }})</span>
+              <span>&#8369;{{ item.line_total|floatformat:0 }}</span>
+            </div>
+          {% endfor %}
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border); padding-top: 10px;">
+          <div>
+            <div style="font-size: 12px; color: var(--ink-muted);">{{ order.payment_reference|default:order.get_payment_method_display }}</div>
+            <strong style="font-size: 17px; color: var(--ink);">&#8369;{{ order.total|floatformat:0 }}</strong>
+          </div>
+          <form method="post" action="{% url 'shop:reorder' order.order_number %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-secondary btn-sm">Reorder</button>
+          </form>
+        </div>
+      </article>
+    {% endfor %}
+  {% else %}
+    <div class="empty-state">
+      <div style="font-size: 36px;" aria-hidden="true">&#129534;</div>
+      <h3>No orders yet</h3>
+      <p>Your freshly brewed coffee orders will appear right here.</p>
+      <a href="{% url 'shop:menu' %}" class="btn btn-primary btn-sm">Explore Menu</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block bottom_nav %}
+  {% include 'shop/_bottom_nav.html' with active_tab='orders' %}
+{% endblock %}

@@ -1,0 +1,146 @@
+{% extends 'shop/base.html' %}
+
+{% block title %}My Account — KapeCraft{% endblock %}
+
+{% block content %}
+<div class="page-pad" style="flex: 1;">
+  <div class="top-bar" style="margin-bottom: 14px;">
+    <h1 class="page-title" style="margin: 0;">My Account</h1>
+    <button type="button" class="back-btn" onclick="toggleTheme()" data-theme-toggle aria-label="Toggle color theme">
+      <span data-theme-icon>&#9790;</span>
+      <span data-theme-label>Dark Mode</span>
+    </button>
+  </div>
+
+  {% if errors %}
+    {% for err in errors %}
+      <div class="alert-error" role="alert">{{ err }}</div>
+    {% endfor %}
+  {% endif %}
+
+  <div class="summary-card" style="margin-top: 0; display: flex; align-items: center; gap: 14px;">
+    <div class="avatar-link" id="avatarPreviewBox" style="width: 68px; height: 68px; font-size: 24px;">
+      {% if profile.avatar_url %}
+        <img src="{{ profile.avatar_url }}" alt="{{ user.username }}" class="avatar-img" id="avatarPreviewImg" />
+      {% else %}
+        <span id="avatarInitial">{{ user.first_name|default:user.username|slice:":1"|upper }}</span>
+      {% endif %}
+    </div>
+    <div style="min-width: 0;">
+      <div style="font-size: 18px; font-weight: 800;">{{ user.get_full_name|default:user.username }}</div>
+      <div style="font-size: 13px; color: var(--ink-muted); overflow: hidden; text-overflow: ellipsis;">
+        @{{ user.username }}{% if user.email %} &middot; {{ user.email }}{% endif %}
+      </div>
+      <div style="margin-top: 6px;">
+        <span class="status-pill" style="background: var(--oat); color: var(--espresso);">{{ profile.get_role_display }}</span>
+      </div>
+    </div>
+  </div>
+
+  {% if is_admin_user %}
+    <div style="margin-top: 14px;">
+      <a href="{% url 'shop:dashboard_sales' %}" class="btn btn-primary">Open Admin Dashboard &rarr;</a>
+    </div>
+  {% endif %}
+
+  <form method="post" enctype="multipart/form-data" class="summary-card">
+    {% csrf_token %}
+    <h2 class="section-label">Edit Account &amp; Profile Photo</h2>
+
+    <div style="margin-bottom: 14px;">
+      <label for="id_avatar" class="field-label">Profile Picture</label>
+      <input
+        id="id_avatar"
+        name="avatar"
+        type="file"
+        accept="image/*"
+        class="text-input"
+        style="padding: 9px 10px; font-size: 13px;"
+        onchange="previewAvatar(event)"
+      />
+      {% if profile.avatar %}
+        <label style="display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; color: var(--ink-muted); cursor: pointer;">
+          <input type="checkbox" name="remove_avatar" value="1" />
+          Remove current profile picture
+        </label>
+      {% endif %}
+    </div>
+
+    <div class="two-col" style="margin-bottom: 12px;">
+      <div>
+        <label for="id_first_name" class="field-label">First Name</label>
+        <input id="id_first_name" name="first_name" type="text" class="text-input" value="{{ user.first_name }}" required />
+      </div>
+      <div>
+        <label for="id_last_name" class="field-label">Last Name</label>
+        <input id="id_last_name" name="last_name" type="text" class="text-input" value="{{ user.last_name }}" />
+      </div>
+    </div>
+
+    <div style="margin-bottom: 12px;">
+      <label for="id_username" class="field-label">Username</label>
+      <input id="id_username" name="username" type="text" class="text-input" value="{{ user.username }}" required />
+    </div>
+
+    <div style="margin-bottom: 12px;">
+      <label for="id_email" class="field-label">Email Address</label>
+      <input id="id_email" name="email" type="email" class="text-input" value="{{ user.email }}" placeholder="you@example.com" />
+    </div>
+
+    <div style="margin-bottom: 12px;">
+      <label for="id_default_address" class="field-label">Delivery Address</label>
+      <textarea id="id_default_address" name="default_address" rows="2" class="text-input">{{ profile.default_address }}</textarea>
+    </div>
+
+    <div style="margin-bottom: 16px;">
+      <label for="id_phone" class="field-label">Mobile Number</label>
+      <input id="id_phone" name="phone" type="tel" class="text-input" placeholder="0917-555-0189" value="{{ profile.phone }}" />
+    </div>
+
+    <div style="border-top: 1px solid var(--border); padding-top: 14px; margin-bottom: 16px;">
+      <h3 class="section-label" style="font-size: 14px; margin-bottom: 8px;">Change Password (optional)</h3>
+      <div class="two-col">
+        <div>
+          <label for="id_new_password" class="field-label">New Password</label>
+          <input id="id_new_password" name="new_password" type="password" minlength="6" class="text-input" placeholder="Min 6 chars" autocomplete="new-password" />
+        </div>
+        <div>
+          <label for="id_confirm_password" class="field-label">Confirm</label>
+          <input id="id_confirm_password" name="confirm_password" type="password" minlength="6" class="text-input" placeholder="Repeat" autocomplete="new-password" />
+        </div>
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Save Changes</button>
+  </form>
+
+  <form method="post" action="{% url 'shop:logout' %}" style="margin-top: 16px;">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-secondary">Sign Out</button>
+  </form>
+</div>
+{% endblock %}
+
+{% block bottom_nav %}
+  {% include 'shop/_bottom_nav.html' with active_tab='profile' %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function previewAvatar(event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const box = document.getElementById('avatarPreviewBox');
+      box.innerHTML = '';
+      const img = document.createElement('img');
+      img.src = e.target.result;
+      img.alt = 'Profile preview';
+      img.className = 'avatar-img';
+      box.appendChild(img);
+    };
+    reader.readAsDataURL(file);
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,170 @@
+{% extends 'shop/base.html' %}
+
+{% block title %}Payment Method — KapeCraft{% endblock %}
+
+{% block content %}
+<form method="post" id="paymentForm" style="display: flex; flex-direction: column; flex: 1;">
+  {% csrf_token %}
+  <div class="page-pad-sticky" style="flex: 1;">
+    <div class="top-bar">
+      <a href="{% url 'shop:review_order' %}" class="back-btn">&larr; Review</a>
+      <span style="font-size: 13px; font-weight: 700; color: var(--ink-muted);">Step 2 of 2</span>
+    </div>
+
+    <h1 class="page-title">Payment Method</h1>
+
+    {% if error %}
+      <div class="alert-error" role="alert">{{ error }}</div>
+    {% endif %}
+
+    <!-- Option 1: Card -->
+    <label class="pay-option {% if selected_method == 'card' %}selected{% endif %}" data-method="card">
+      <div class="pay-option-head">
+        <input type="radio" name="payment_method" value="card" {% if selected_method == 'card' %}checked{% endif %} onchange="togglePayMethod('card')" />
+        <div>
+          <div class="pay-option-title">Debit / Credit Card</div>
+          <div class="pay-option-sub">Visa, Mastercard, or local debit card</div>
+        </div>
+      </div>
+
+      <div class="pay-fields {% if selected_method != 'card' %}hidden{% endif %}" id="fields-card">
+        <div>
+          <label for="id_card_number" class="field-label">Card Number</label>
+          <input
+            id="id_card_number"
+            name="card_number"
+            type="text"
+            inputmode="numeric"
+            maxlength="19"
+            class="text-input"
+            placeholder="4532 1234 5678 9012"
+            value="{{ form_values.card_number }}"
+          />
+        </div>
+
+        <div class="two-col">
+          <div>
+            <label for="id_card_exp" class="field-label">Expiry</label>
+            <input
+              id="id_card_exp"
+              name="card_exp"
+              type="text"
+              inputmode="numeric"
+              maxlength="5"
+              class="text-input"
+              placeholder="MM/YY"
+              value="{{ form_values.card_exp }}"
+            />
+          </div>
+          <div>
+            <label for="id_card_cvv" class="field-label">CVV</label>
+            <input
+              id="id_card_cvv"
+              name="card_cvv"
+              type="password"
+              inputmode="numeric"
+              maxlength="4"
+              class="text-input"
+              placeholder="123"
+              value="{{ form_values.card_cvv }}"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label for="id_card_name" class="field-label">Name on Card</label>
+          <input
+            id="id_card_name"
+            name="card_name"
+            type="text"
+            class="text-input"
+            placeholder="Christian Mosquera"
+            value="{{ form_values.card_name }}"
+          />
+        </div>
+      </div>
+    </label>
+
+    <!-- Option 2: GCash -->
+    <label class="pay-option {% if selected_method == 'gcash' %}selected{% endif %}" data-method="gcash">
+      <div class="pay-option-head">
+        <input type="radio" name="payment_method" value="gcash" {% if selected_method == 'gcash' %}checked{% endif %} onchange="togglePayMethod('gcash')" />
+        <div>
+          <div class="pay-option-title">GCash</div>
+          <div class="pay-option-sub">Instant e-wallet payment</div>
+        </div>
+      </div>
+
+      <div class="pay-fields {% if selected_method != 'gcash' %}hidden{% endif %}" id="fields-gcash">
+        <div>
+          <label for="id_gcash_number" class="field-label">GCash Mobile Number</label>
+          <input
+            id="id_gcash_number"
+            name="gcash_number"
+            type="tel"
+            inputmode="numeric"
+            maxlength="13"
+            class="text-input"
+            placeholder="0917 123 4567"
+            value="{{ form_values.gcash_number }}"
+          />
+        </div>
+      </div>
+    </label>
+
+    <!-- Option 3: Cash on Delivery -->
+    <label class="pay-option {% if selected_method == 'cod' %}selected{% endif %}" data-method="cod">
+      <div class="pay-option-head">
+        <input type="radio" name="payment_method" value="cod" {% if selected_method == 'cod' %}checked{% endif %} onchange="togglePayMethod('cod')" />
+        <div>
+          <div class="pay-option-title">Cash on Delivery</div>
+          <div class="pay-option-sub">Pay in cash when your coffee arrives</div>
+        </div>
+      </div>
+    </label>
+
+    <div class="summary-card" style="margin-top: 16px;">
+      <div style="font-size: 13px; font-weight: 700; color: var(--ink-muted); margin-bottom: 6px;">Delivering to</div>
+      <div style="font-size: 14px; font-weight: 600; color: var(--ink);">{{ delivery_address }}</div>
+    </div>
+  </div>
+
+  <div class="sticky-bar">
+    <div>
+      <div class="sticky-total-label">Amount Due</div>
+      <div class="sticky-total-val">&#8369;{{ total|floatformat:0 }}</div>
+    </div>
+    <button type="submit" class="btn btn-primary" style="flex: 1; max-width: 240px;">
+      Pay &#8369;{{ total|floatformat:0 }}
+    </button>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function togglePayMethod(method) {
+    document.querySelectorAll('.pay-option').forEach((opt) => {
+      opt.classList.toggle('selected', opt.dataset.method === method);
+    });
+    document.getElementById('fields-card').classList.toggle('hidden', method !== 'card');
+    document.getElementById('fields-gcash').classList.toggle('hidden', method !== 'gcash');
+  }
+
+  const cardInput = document.getElementById('id_card_number');
+  if (cardInput) {
+    cardInput.addEventListener('input', (e) => {
+      const digits = e.target.value.replace(/\D/g, '').slice(0, 16);
+      e.target.value = digits.replace(/(\d{4})(?=\d)/g, '$1 ');
+    });
+  }
+
+  const expInput = document.getElementById('id_card_exp');
+  if (expInput) {
+    expInput.addEventListener('input', (e) => {
+      const digits = e.target.value.replace(/\D/g, '').slice(0, 4);
+      e.target.value = digits.length > 2 ? digits.slice(0, 2) + '/' + digits.slice(2) : digits;
+    });
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,106 @@
+{% extends 'shop/base.html' %}
+{% load static %}
+
+{% block title %}Review Order — KapeCraft{% endblock %}
+
+{% block content %}
+<div class="{% if items %}page-pad-sticky{% else %}page-pad{% endif %}" style="flex: 1;">
+  <div class="top-bar">
+    <a href="{% url 'shop:menu' %}" class="back-btn">&larr; Menu</a>
+    <span style="font-size: 13px; font-weight: 700; color: var(--ink-muted);">Step 1 of 2</span>
+  </div>
+
+  <h1 class="page-title">Review Order</h1>
+
+  {% if items %}
+    {% for item in items %}
+      <div class="cart-item-card">
+        <img src="{{ item.coffee.display_image_url }}" alt="{{ item.coffee.name }}" class="cart-item-img" />
+        <div class="cart-item-body">
+          <div class="cart-item-top">
+            <div>
+              <h2 class="cart-item-title">{{ item.coffee.name }}</h2>
+              <div class="cart-item-meta">{{ item.coffee.subtitle }} &middot; Size: <strong>{{ item.size }}</strong></div>
+            </div>
+            <strong style="font-size: 16px; color: var(--espresso);">&#8369;{{ item.line_total|floatformat:0 }}</strong>
+          </div>
+
+          <div class="cart-item-bottom">
+            <div class="stepper" style="gap: 8px;">
+              <form method="post" action="{% url 'shop:cart_update' item.key %}">
+                {% csrf_token %}
+                <button type="submit" name="action" value="decrement" class="stepper-btn" style="width: 30px; height: 30px; font-size: 16px;" aria-label="Decrease quantity">&minus;</button>
+              </form>
+              <span class="stepper-val" style="font-size: 15px;">{{ item.quantity }}</span>
+              <form method="post" action="{% url 'shop:cart_update' item.key %}">
+                {% csrf_token %}
+                <button type="submit" name="action" value="increment" class="stepper-btn" style="width: 30px; height: 30px; font-size: 16px;" aria-label="Increase quantity">+</button>
+              </form>
+            </div>
+
+            <form method="post" action="{% url 'shop:cart_update' item.key %}">
+              {% csrf_token %}
+              <button type="submit" name="action" value="remove" class="remove-btn">Remove</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+
+    <form method="post" id="reviewForm">
+      {% csrf_token %}
+      <div class="summary-card">
+        <label for="id_delivery_address" class="field-label">Delivery Address</label>
+        <textarea
+          id="id_delivery_address"
+          name="delivery_address"
+          rows="2"
+          class="text-input"
+          placeholder="Enter your complete delivery address"
+          required
+        >{{ delivery_address }}</textarea>
+      </div>
+
+      <div class="summary-card">
+        <div class="summary-row">
+          <span>Subtotal</span>
+          <span>&#8369;{{ subtotal|floatformat:0 }}</span>
+        </div>
+        <div class="summary-row">
+          <span>Delivery Fee</span>
+          <span class="free-tag">{% if shipping_fee == 0 %}Free (&#8369;0){% else %}&#8369;{{ shipping_fee|floatformat:0 }}{% endif %}</span>
+        </div>
+        <div class="summary-row summary-total">
+          <span>Total</span>
+          <span>&#8369;{{ total|floatformat:0 }}</span>
+        </div>
+      </div>
+    </form>
+  {% else %}
+    <div class="empty-state">
+      <div style="font-size: 36px;" aria-hidden="true">&#9749;</div>
+      <h3>Your bag is empty</h3>
+      <p>Pick a handcrafted coffee from our menu to start your order.</p>
+      <a href="{% url 'shop:menu' %}" class="btn btn-primary btn-sm">Browse Coffees</a>
+    </div>
+  {% endif %}
+</div>
+
+{% if items %}
+  <div class="sticky-bar">
+    <div>
+      <div class="sticky-total-label">Total</div>
+      <div class="sticky-total-val">&#8369;{{ total|floatformat:0 }}</div>
+    </div>
+    <button type="submit" form="reviewForm" name="proceed" value="1" class="btn btn-primary" style="flex: 1; max-width: 240px;">
+      Continue to Payment
+    </button>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block bottom_nav %}
+  {% if not items %}
+    {% include 'shop/_bottom_nav.html' with active_tab='cart' %}
+  {% endif %}
+{% endblock %}

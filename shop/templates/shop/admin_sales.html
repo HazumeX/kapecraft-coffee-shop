@@ -1,0 +1,151 @@
+{% extends 'shop/admin_base.html' %}
+
+{% block title %}Sales Dashboard — KapeCraft Admin{% endblock %}
+
+{% block content %}
+<div class="adm-page-head">
+  <div>
+    <h1 class="adm-title">Sales Overview</h1>
+    <p class="adm-subtitle">Track revenue, top drinks, and live customer orders.</p>
+  </div>
+  <a href="{% url 'shop:dashboard_product_create' %}" class="btn btn-primary">+ New Product</a>
+</div>
+
+<section class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label">Total Revenue</div>
+    <div class="kpi-value">&#8369;{{ total_revenue|floatformat:0 }}</div>
+    <div class="kpi-note">Across {{ total_orders }} order{{ total_orders|pluralize }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Cups Sold</div>
+    <div class="kpi-value">{{ total_cups }}</div>
+    <div class="kpi-note">Avg order: &#8369;{{ avg_order|floatformat:0 }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Total Orders</div>
+    <div class="kpi-value">{{ total_orders }}</div>
+    <div class="kpi-note">Live order queue below</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Low / Out of Stock</div>
+    <div class="kpi-value" style="{% if low_stock_count %}color: var(--danger);{% endif %}">{{ low_stock_count }}</div>
+    <div class="kpi-note"><a href="{% url 'shop:dashboard_inventory' %}?filter=low" style="text-decoration: underline;">Inspect inventory</a></div>
+  </div>
+</section>
+
+<div class="two-col-grid">
+  <section class="panel" style="margin-bottom: 0;">
+    <div class="panel-head">
+      <h2 class="panel-title">Top Selling Coffees</h2>
+    </div>
+    {% if top_products %}
+      {% for prod in top_products %}
+        <div class="bar-row">
+          <div class="bar-meta">
+            <strong>{{ prod.coffee_name }}</strong>
+            <span>{{ prod.qty }} cup{{ prod.qty|pluralize }} &middot; <strong>&#8369;{{ prod.revenue|floatformat:0 }}</strong></span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill" style="width: {{ prod.pct }}%;"></div>
+          </div>
+        </div>
+      {% endfor %}
+    {% else %}
+      <p style="color: var(--ink-muted); font-size: 14px; margin: 0;">No sales yet. Orders placed from the storefront will appear here.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel" style="margin-bottom: 0;">
+    <div class="panel-head">
+      <h2 class="panel-title">Sales by Payment Method</h2>
+    </div>
+    {% if payment_breakdown %}
+      <div class="table-wrap">
+        <table class="adm-table">
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>Orders</th>
+              <th>Revenue</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in payment_breakdown %}
+              <tr>
+                <td><strong>{{ row.label }}</strong></td>
+                <td>{{ row.count }}</td>
+                <td><strong>&#8369;{{ row.revenue|floatformat:0 }}</strong></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p style="color: var(--ink-muted); font-size: 14px; margin: 0;">No payment activity yet.</p>
+    {% endif %}
+  </section>
+</div>
+
+<section class="panel">
+  <div class="panel-head">
+    <h2 class="panel-title">Recent Orders</h2>
+    <div class="pill-group">
+      <a href="{% url 'shop:dashboard_sales' %}" class="pill-link {% if not status_filter %}active{% endif %}">All</a>
+      {% for code, label in status_choices %}
+        <a href="{% url 'shop:dashboard_sales' %}?status={{ code }}" class="pill-link {% if status_filter == code %}active{% endif %}">{{ label }}</a>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% if orders %}
+    <div class="table-wrap">
+      <table class="adm-table">
+        <thead>
+          <tr>
+            <th>Order #</th>
+            <th>Customer</th>
+            <th>Items</th>
+            <th>Payment</th>
+            <th>Total</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for order in orders %}
+            <tr>
+              <td>
+                <strong>{{ order.order_number }}</strong>
+                <div style="font-size: 12px; color: var(--ink-muted);">{{ order.created_at|date:"M d, g:i A" }}</div>
+              </td>
+              <td>
+                <strong>{{ order.customer_name }}</strong>
+                <div style="font-size: 12px; color: var(--ink-muted); max-width: 180px;">{{ order.delivery_address }}</div>
+              </td>
+              <td>
+                {% for item in order.items.all %}
+                  <div style="font-size: 13px;">{{ item.quantity }}&times; {{ item.display_name }} ({{ item.size }})</div>
+                {% endfor %}
+              </td>
+              <td>{{ order.payment_reference|default:order.get_payment_method_display }}</td>
+              <td><strong>&#8369;{{ order.total|floatformat:0 }}</strong></td>
+              <td>
+                <form method="post" action="{% url 'shop:dashboard_order_status' order.id %}" style="display: flex; gap: 6px; align-items: center;">
+                  {% csrf_token %}
+                  <select name="status" class="select" style="padding: 6px 8px; font-size: 13px; width: auto;" onchange="this.form.submit()">
+                    {% for code, label in status_choices %}
+                      <option value="{{ code }}" {% if order.status == code %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                  </select>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p style="color: var(--ink-muted); font-size: 14px; margin: 0;">No orders match this filter.</p>
+  {% endif %}
+</section>
+{% endblock %}

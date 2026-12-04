@@ -1,0 +1,107 @@
+{% extends 'shop/base.html' %}
+{% load static %}
+
+{% block title %}{{ coffee.name }} — KapeCraft{% endblock %}
+
+{% block content %}
+<form method="post" action="{% url 'shop:cart_add' coffee.slug %}" id="productForm" style="display: flex; flex-direction: column; flex: 1;">
+  {% csrf_token %}
+  <div class="page-pad-sticky" style="flex: 1;">
+    <div class="top-bar">
+      <a href="{% url 'shop:menu' %}" class="back-btn">&larr; Back</a>
+      <a href="{% url 'shop:review_order' %}" class="back-btn">
+        Bag{% if cart_item_count %} ({{ cart_item_count }}){% endif %}
+      </a>
+    </div>
+
+    <div class="detail-hero">
+      <img src="{{ coffee.display_image_url }}" alt="{{ coffee.name }}" />
+    </div>
+
+    <div class="detail-head">
+      <div>
+        <h1 class="detail-title">{{ coffee.name }}</h1>
+        <p class="detail-sub">{{ coffee.subtitle }}</p>
+      </div>
+      <div class="detail-price-box">
+        <div class="detail-price" id="liveUnitPrice">&#8369;{{ coffee.base_price|floatformat:0 }}</div>
+        <div class="detail-rating">
+          <span class="star-icon">&#9733;</span> {{ coffee.rating }}
+        </div>
+      </div>
+    </div>
+
+    <h2 class="section-label">Choose Size</h2>
+    <div class="size-grid" role="radiogroup" aria-label="Cup size">
+      {% for opt in size_options %}
+        <label class="size-option">
+          <input
+            type="radio"
+            name="size"
+            value="{{ opt.code }}"
+            data-price="{{ opt.price }}"
+            {% if forloop.first %}checked{% endif %}
+            onchange="updatePrice()"
+          />
+          <span class="size-pill">
+            <strong>{{ opt.code }}</strong>
+            <span>&#8369;{{ opt.price }}</span>
+          </span>
+        </label>
+      {% endfor %}
+    </div>
+
+    <div class="qty-row">
+      <span class="section-label" style="margin: 0;">Quantity</span>
+      <div class="stepper">
+        <button type="button" class="stepper-btn" onclick="stepQty(-1)" aria-label="Decrease quantity">&minus;</button>
+        <span class="stepper-val" id="qtyDisplay">1</span>
+        <input type="hidden" name="quantity" id="qtyInput" value="1" />
+        <button type="button" class="stepper-btn" onclick="stepQty(1)" aria-label="Increase quantity">+</button>
+      </div>
+    </div>
+
+    <h2 class="section-label">Description</h2>
+    <p class="detail-desc">{{ coffee.description }}</p>
+  </div>
+
+  <div class="sticky-bar">
+    <div>
+      <div class="sticky-total-label">Total</div>
+      <div class="sticky-total-val" id="liveTotal">&#8369;{{ coffee.base_price|floatformat:0 }}</div>
+    </div>
+    <div style="display: flex; gap: 8px; flex: 1; max-width: 260px;">
+      <button type="submit" name="action" value="add" class="btn btn-secondary" style="flex: 1; padding: 14px 12px; font-size: 14px;">
+        Add to Bag
+      </button>
+      <button type="submit" name="action" value="order_now" class="btn btn-primary" style="flex: 1.2; padding: 14px 12px; font-size: 14px;">
+        Order Now
+      </button>
+    </div>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function getSelectedPrice() {
+    const checked = document.querySelector('input[name="size"]:checked');
+    return checked ? parseInt(checked.dataset.price, 10) : {{ coffee.base_price|floatformat:0 }};
+  }
+
+  function updatePrice() {
+    const unit = getSelectedPrice();
+    const qty = parseInt(document.getElementById('qtyInput').value, 10) || 1;
+    document.getElementById('liveUnitPrice').textContent = '₱' + unit;
+    document.getElementById('liveTotal').textContent = '₱' + (unit * qty);
+  }
+
+  function stepQty(delta) {
+    const input = document.getElementById('qtyInput');
+    const next = Math.max(1, Math.min(20, (parseInt(input.value, 10) || 1) + delta));
+    input.value = next;
+    document.getElementById('qtyDisplay').textContent = next;
+    updatePrice();
+  }
+</script>
+{% endblock %}

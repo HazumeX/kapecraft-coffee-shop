@@ -1,0 +1,87 @@
+{% extends 'shop/base.html' %}
+{% load static %}
+
+{% block title %}Log In — KapeCraft{% endblock %}
+
+{% block content %}
+<section class="hero-screen" style="background-image: url('{% static 'shop/images/hero_beans.jpg' %}');">
+  <div class="hero-content">
+    <div class="top-bar">
+      <a href="{% url 'shop:welcome' %}" class="back-btn back-btn-glass" aria-label="Go back">
+        &larr; Back
+      </a>
+    </div>
+
+    <div class="auth-header">
+      <div class="brand-badge" style="width: 76px; height: 76px;" aria-hidden="true">
+        <svg width="40" height="40" viewBox="0 0 64 64" fill="none">
+          <circle cx="32" cy="34" r="22" stroke="white" stroke-width="2.5" opacity="0.9"/>
+          <path d="M12 36C12 47.0457 20.9543 56 32 56C43.0457 56 52 47.0457 52 36H12Z" fill="white" fill-opacity="0.92"/>
+          <path d="M32 10C26 16 26 26 32 34C38 26 38 16 32 10Z" fill="#E6C39C" stroke="white" stroke-width="1.8"/>
+        </svg>
+      </div>
+      <h1 class="auth-title">Welcome back</h1>
+      <p class="auth-subtitle">Sign in to order your favorite brew</p>
+    </div>
+
+    {% if error %}
+      <div class="alert-error" role="alert">{{ error }}</div>
+    {% endif %}
+
+    <form method="post" class="auth-form">
+      {% csrf_token %}
+      <div class="glass-field">
+        <label for="id_username">Username or Email</label>
+        <input
+          id="id_username"
+          name="username"
+          type="text"
+          class="glass-input"
+          placeholder="Enter username or email"
+          value="{{ identifier }}"
+          autocomplete="username"
+          required
+        />
+      </div>
+
+      <div class="glass-field">
+        <label for="id_password">Password</label>
+        <input
+          id="id_password"
+          name="password"
+          type="password"
+          class="glass-input"
+          placeholder="Enter your password"
+          autocomplete="current-password"
+          required
+        />
+      </div>
+
+      <div class="auth-row-right">
+        <a href="{% url 'shop:forgot_password' %}" class="auth-link">Forgot password?</a>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="margin-top: 6px;">Log In</button>
+    </form>
+
+    <div class="demo-chip">
+      <div>Customer: <strong>christian</strong> / <strong>coffee123</strong> <button type="button" onclick="fillDemo('christian','coffee123')">Fill</button></div>
+      <div style="margin-top: 4px;">Shop Owner: <strong>owner</strong> / <strong>owner123</strong> <button type="button" onclick="fillDemo('owner','owner123')">Fill</button></div>
+    </div>
+
+    <div class="auth-footer">
+      Don't have an account?
+      <a href="{% url 'shop:signup' %}" class="auth-link" style="margin-left: 4px;">Sign up</a>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function fillDemo(user, pass) {
+    document.getElementById('id_username').value = user;
+    document.getElementById('id_password').value = pass;
+  }
+</script>
+{% endblock %}

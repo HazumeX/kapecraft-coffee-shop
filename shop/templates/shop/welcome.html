@@ -1,0 +1,46 @@
+{% extends 'shop/base.html' %}
+{% load static %}
+
+{% block title %}KapeCraft — Find the Best Coffee for You{% endblock %}
+
+{% block content %}
+<section class="hero-screen" style="background-image: url('{% static 'shop/images/hero_beans.jpg' %}');">
+  <div class="hero-content" style="justify-content: space-between; padding-top: 8px;">
+    <div style="display: flex; justify-content: flex-end;">
+      <button type="button" class="theme-toggle-btn theme-toggle-glass" onclick="toggleTheme()" data-theme-toggle aria-label="Toggle color theme">
+        <span data-theme-icon>&#9790;</span>
+      </button>
+    </div>
+
+    <div style="text-align: center;">
+      <div class="brand-badge" aria-hidden="true">
+        <svg width="52" height="52" viewBox="0 0 64 64" fill="none">
+          <circle cx="32" cy="34" r="22" stroke="white" stroke-width="2.5" opacity="0.9"/>
+          <path d="M12 36C12 47.0457 20.9543 56 32 56C43.0457 56 52 47.0457 52 36H12Z" fill="white" fill-opacity="0.92"/>
+          <path d="M32 10C26 16 26 26 32 34C38 26 38 16 32 10Z" fill="#E6C39C" stroke="white" stroke-width="1.8"/>
+          <path d="M20 18C18 24 22 30 29 33C29 26 25 20 20 18Z" fill="#C69C6D" stroke="white" stroke-width="1.6"/>
+          <path d="M44 18C46 24 42 30 35 33C35 26 39 20 44 18Z" fill="#C69C6D" stroke="white" stroke-width="1.6"/>
+        </svg>
+      </div>
+      <div style="font-size: 13px; letter-spacing: 0.18em; text-transform: uppercase; font-weight: 700; color: #f1cfa4; margin-bottom: 12px;">
+        KapeCraft Roastery
+      </div>
+      <h1 style="margin: 0 auto 12px; max-width: 300px; font-size: 34px; line-height: 1.15; font-weight: 800; letter-spacing: -0.02em;">
+        Find the best coffee for you
+      </h1>
+      <p style="margin: 0 auto; max-width: 280px; font-size: 15px; line-height: 1.5; color: rgba(255,255,255,0.82);">
+        Freshly roasted beans, handcrafted drinks, delivered warm to your door.
+      </p>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 12px;">
+      {% if user.is_authenticated %}
+        <a href="{% url 'shop:menu' %}" class="btn btn-light">Continue to Menu</a>
+      {% else %}
+        <a href="{% url 'shop:login' %}" class="btn btn-light">Get Started</a>
+        <a href="{% url 'shop:signup' %}" class="btn btn-ghost-light">Create Account</a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,137 @@
+{% extends 'shop/admin_base.html' %}
+
+{% block title %}Inventory &amp; Products — KapeCraft Admin{% endblock %}
+
+{% block content %}
+<div class="adm-page-head">
+  <div>
+    <h1 class="adm-title">Inventory &amp; Products</h1>
+    <p class="adm-subtitle">Manage stock levels, menu visibility, and coffee CRUD.</p>
+  </div>
+  <a href="{% url 'shop:dashboard_product_create' %}" class="btn btn-primary">+ Add Product</a>
+</div>
+
+<section class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label">Total Products</div>
+    <div class="kpi-value">{{ summary.total_products }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Total Units in Stock</div>
+    <div class="kpi-value">{{ summary.total_units }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Low Stock Items</div>
+    <div class="kpi-value" style="color: var(--warn);">{{ summary.low_stock }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Out of Stock</div>
+    <div class="kpi-value" style="color: var(--danger);">{{ summary.out_of_stock }}</div>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="filter-bar">
+    <div class="pill-group">
+      <a href="{% url 'shop:dashboard_inventory' %}" class="pill-link {% if stock_filter == 'all' %}active{% endif %}">All</a>
+      <a href="{% url 'shop:dashboard_inventory' %}?filter=low" class="pill-link {% if stock_filter == 'low' %}active{% endif %}">Low Stock</a>
+      <a href="{% url 'shop:dashboard_inventory' %}?filter=out" class="pill-link {% if stock_filter == 'out' %}active{% endif %}">Out of Stock</a>
+      <a href="{% url 'shop:dashboard_inventory' %}?filter=hot" class="pill-link {% if stock_filter == 'hot' %}active{% endif %}">Hot</a>
+      <a href="{% url 'shop:dashboard_inventory' %}?filter=iced" class="pill-link {% if stock_filter == 'iced' %}active{% endif %}">Iced</a>
+    </div>
+
+    <form method="get" style="display: flex; gap: 8px;">
+      {% if stock_filter != 'all' %}<input type="hidden" name="filter" value="{{ stock_filter }}" />{% endif %}
+      <input type="search" name="q" value="{{ query }}" placeholder="Search products..." class="input" style="width: 210px; padding: 8px 12px;" />
+      <button type="submit" class="btn btn-secondary btn-xs">Search</button>
+    </form>
+  </div>
+
+  {% if coffees %}
+    <div class="table-wrap">
+      <table class="adm-table">
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>Category</th>
+            <th>Base Price</th>
+            <th>Inventory</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for coffee in coffees %}
+            <tr>
+              <td>
+                <div class="prod-cell">
+                  <img src="{{ coffee.display_image_url }}" alt="{{ coffee.name }}" class="prod-thumb" />
+                  <div>
+                    <strong>{{ coffee.name }}</strong>
+                    <div style="font-size: 12px; color: var(--ink-muted);">
+                      {{ coffee.subtitle }}
+                      {% if coffee.created_by %} &middot; Owner: {{ coffee.created_by.username }}{% endif %}
+                    </div>
+                  </div>
+                </div>
+              </td>
+              <td>{{ coffee.get_category_display }}</td>
+              <td><strong>&#8369;{{ coffee.base_price|floatformat:0 }}</strong></td>
+              <td>
+                <div style="margin-bottom: 6px;">
+                  {% if coffee.is_out_of_stock %}
+                    <span class="badge badge-danger">Out of Stock (0)</span>
+                  {% elif coffee.is_low_stock %}
+                    <span class="badge badge-warn">Low Stock ({{ coffee.stock_quantity }})</span>
+                  {% else %}
+                    <span class="badge badge-ok">In Stock ({{ coffee.stock_quantity }})</span>
+                  {% endif %}
+                </div>
+                <div class="stock-controls">
+                  <form method="post" action="{% url 'shop:dashboard_stock_adjust' coffee.id %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="delta" value="-1" />
+                    <button type="submit" class="btn btn-secondary btn-xs" title="Decrease by 1">-1</button>
+                  </form>
+                  <form method="post" action="{% url 'shop:dashboard_stock_adjust' coffee.id %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="delta" value="10" />
+                    <button type="submit" class="btn btn-secondary btn-xs" title="Restock +10">+10</button>
+                  </form>
+                  <form method="post" action="{% url 'shop:dashboard_stock_adjust' coffee.id %}" style="display: inline-flex; gap: 4px; align-items: center;">
+                    {% csrf_token %}
+                    <input type="number" name="stock_quantity" min="0" value="{{ coffee.stock_quantity }}" class="stock-input" aria-label="Exact stock for {{ coffee.name }}" />
+                    <button type="submit" class="btn btn-secondary btn-xs">Set</button>
+                  </form>
+                </div>
+              </td>
+              <td>
+                <form method="post" action="{% url 'shop:dashboard_stock_adjust' coffee.id %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="toggle_available" value="1" />
+                  <button type="submit" class="badge {% if coffee.is_available %}badge-ok{% else %}badge-customer{% endif %}" style="border: none; cursor: pointer;">
+                    {% if coffee.is_available %}Visible{% else %}Hidden{% endif %}
+                  </button>
+                </form>
+              </td>
+              <td>
+                <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                  <a href="{% url 'shop:dashboard_product_edit' coffee.id %}" class="btn btn-secondary btn-xs">Edit</a>
+                  {% if is_owner_user or coffee.created_by_id == user.id or not coffee.created_by_id %}
+                    <form method="post" action="{% url 'shop:dashboard_product_delete' coffee.id %}" onsubmit="return confirm('Delete {{ coffee.name }}?');">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-danger btn-xs">Delete</button>
+                    </form>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p style="color: var(--ink-muted); font-size: 14px; margin: 0;">No products found.</p>
+  {% endif %}
+</section>
+{% endblock %}

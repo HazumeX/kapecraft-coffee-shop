@@ -1,0 +1,108 @@
+{% extends 'shop/base.html' %}
+{% load static %}
+
+{% block title %}Menu — KapeCraft{% endblock %}
+
+{% block content %}
+<div class="page-pad">
+  <header class="menu-header">
+    <div>
+      <div class="greeting-kicker">Freshly roasted today</div>
+      <h1 class="greeting-name">Hi {{ display_name }},</h1>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px;">
+      <button type="button" class="theme-toggle-btn" onclick="toggleTheme()" data-theme-toggle aria-label="Toggle color theme">
+        <span data-theme-icon>&#9790;</span>
+      </button>
+      {% if is_admin_user %}
+        <a href="{% url 'shop:dashboard_sales' %}" class="back-btn" style="padding: 8px 12px; font-size: 13px;">Admin</a>
+      {% endif %}
+      <a href="{% url 'shop:profile' %}" class="avatar-link" aria-label="Open profile">
+        {% if user_profile and user_profile.avatar_url %}
+          <img src="{{ user_profile.avatar_url }}" alt="{{ display_name }}" class="avatar-img" />
+        {% else %}
+          {{ display_name|slice:":1"|upper }}
+        {% endif %}
+      </a>
+    </div>
+  </header>
+
+  <form method="get" action="{% url 'shop:menu' %}" class="search-bar" role="search">
+    {% if active_category and active_category != 'all' %}
+      <input type="hidden" name="category" value="{{ active_category }}" />
+    {% endif %}
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--ink-secondary); flex-shrink: 0;">
+      <circle cx="11" cy="11" r="7"></circle>
+      <path d="M20 20l-3.5-3.5"></path>
+    </svg>
+    <input
+      type="search"
+      name="q"
+      value="{{ query }}"
+      placeholder="Find your best coffee"
+      aria-label="Search coffee"
+    />
+    {% if query %}
+      <a href="{% url 'shop:menu' %}{% if active_category != 'all' %}?category={{ active_category }}{% endif %}" style="font-size: 13px; color: var(--ink-muted); font-weight: 600; padding: 0 4px;">Clear</a>
+    {% endif %}
+    <button type="submit" class="search-submit">Go</button>
+  </form>
+
+  <div class="category-pills" role="tablist" aria-label="Coffee categories">
+    <a href="{% url 'shop:menu' %}{% if query %}?q={{ query|urlencode }}{% endif %}" class="cat-pill {% if active_category == 'all' or not active_category %}active{% endif %}">
+      All Coffees
+    </a>
+    <a href="{% url 'shop:menu' %}?category=hot{% if query %}&q={{ query|urlencode }}{% endif %}" class="cat-pill {% if active_category == 'hot' %}active{% endif %}">
+      Hot Coffees
+    </a>
+    <a href="{% url 'shop:menu' %}?category=iced{% if query %}&q={{ query|urlencode }}{% endif %}" class="cat-pill {% if active_category == 'iced' %}active{% endif %}">
+      Iced Coffees
+    </a>
+  </div>
+
+  {% if coffees %}
+    <div class="coffee-grid">
+      {% for coffee in coffees %}
+        <article class="coffee-card">
+          <a href="{% url 'shop:coffee_detail' coffee.slug %}" class="coffee-thumb-wrap">
+            <img src="{{ coffee.display_image_url }}" alt="{{ coffee.name }}" class="coffee-thumb" loading="lazy" />
+            <span class="rating-badge" aria-label="Rated {{ coffee.rating }} out of 5">
+              <span class="star-icon">&#9733;</span> {{ coffee.rating }}
+            </span>
+          </a>
+
+          <a href="{% url 'shop:coffee_detail' coffee.slug %}">
+            <h2 class="coffee-name">{{ coffee.name }}</h2>
+            <p class="coffee-sub">{{ coffee.subtitle }}</p>
+          </a>
+
+          <div class="coffee-card-footer">
+            <span class="coffee-price">&#8369;{{ coffee.base_price|floatformat:0 }}</span>
+            {% if coffee.is_out_of_stock %}
+              <span style="font-size: 11px; font-weight: 700; color: var(--danger); background: var(--danger-bg); padding: 5px 8px; border-radius: 999px;">Sold Out</span>
+            {% else %}
+              <form method="post" action="{% url 'shop:cart_add' coffee.slug %}">
+                {% csrf_token %}
+                <input type="hidden" name="size" value="S" />
+                <input type="hidden" name="quantity" value="1" />
+                <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                <button type="submit" class="quick-add-btn" aria-label="Quick add {{ coffee.name }}" title="Add {{ coffee.name }} to bag">+</button>
+              </form>
+            {% endif %}
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>No coffees found</h3>
+      <p>Try a different search term or explore all handcrafted drinks.</p>
+      <a href="{% url 'shop:menu' %}" class="btn btn-primary btn-sm">Reset Filters</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block bottom_nav %}
+  {% include 'shop/_bottom_nav.html' with active_tab='menu' %}
+{% endblock %}

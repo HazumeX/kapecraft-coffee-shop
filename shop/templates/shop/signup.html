@@ -1,0 +1,84 @@
+{% extends 'shop/base.html' %}
+{% load static %}
+
+{% block title %}Sign Up — KapeCraft{% endblock %}
+
+{% block content %}
+<section class="hero-screen" style="background-image: url('{% static 'shop/images/hero_beans.jpg' %}');">
+  <div class="hero-content">
+    <div class="top-bar">
+      <a href="{% url 'shop:login' %}" class="back-btn back-btn-glass" aria-label="Go back">
+        &larr; Back
+      </a>
+    </div>
+
+    <div class="auth-header">
+      <div class="brand-badge" style="width: 76px; height: 76px;" aria-hidden="true">
+        <svg width="40" height="40" viewBox="0 0 64 64" fill="none">
+          <circle cx="32" cy="34" r="22" stroke="white" stroke-width="2.5" opacity="0.9"/>
+          <path d="M12 36C12 47.0457 20.9543 56 32 56C43.0457 56 52 47.0457 52 36H12Z" fill="white" fill-opacity="0.92"/>
+          <path d="M32 10C26 16 26 26 32 34C38 26 38 16 32 10Z" fill="#E6C39C" stroke="white" stroke-width="1.8"/>
+        </svg>
+      </div>
+      <h1 class="auth-title">Create account</h1>
+      <p class="auth-subtitle">Join KapeCraft for faster checkout</p>
+    </div>
+
+    {% if error %}
+      <div class="alert-error" role="alert">{{ error }}</div>
+    {% endif %}
+
+    <form method="post" class="auth-form">
+      {% csrf_token %}
+      <div class="glass-field">
+        <label for="id_name">Full Name</label>
+        <input
+          id="id_name"
+          name="name"
+          type="text"
+          class="glass-input"
+          placeholder="e.g. Christian Mosquera"
+          value="{{ form_data.name }}"
+          autocomplete="name"
+          required
+        />
+      </div>
+
+      <div class="glass-field">
+        <label for="id_email">Email Address</label>
+        <input
+          id="id_email"
+          name="email"
+          type="email"
+          class="glass-input"
+          placeholder="you@example.com"
+          value="{{ form_data.email }}"
+          autocomplete="email"
+          required
+        />
+      </div>
+
+      <div class="glass-field">
+        <label for="id_password">Password</label>
+        <input
+          id="id_password"
+          name="password"
+          type="password"
+          class="glass-input"
+          placeholder="At least 6 characters"
+          minlength="6"
+          autocomplete="new-password"
+          required
+        />
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="margin-top: 8px;">Sign Up</button>
+    </form>
+
+    <div class="auth-footer">
+      Already have an account?
+      <a href="{% url 'shop:login' %}" class="auth-link" style="margin-left: 4px;">Log in</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

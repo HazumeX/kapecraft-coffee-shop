@@ -1,0 +1,95 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Admin Dashboard — KapeCraft{% endblock %}</title>
+  <script>
+    (function () {
+      const saved = localStorage.getItem('kapecraft_theme');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const theme = saved || (prefersDark ? 'dark' : 'light');
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{% static 'shop/css/admin_ui.css' %}" />
+</head>
+<body>
+  <header class="adm-header">
+    <div class="adm-header-inner">
+      <a href="{% url 'shop:dashboard_sales' %}" class="adm-brand">
+        <span>&#9749; KapeCraft</span>
+        <span class="adm-brand-sub">Admin</span>
+      </a>
+
+      <nav class="adm-nav" aria-label="Admin navigation">
+        <a href="{% url 'shop:dashboard_sales' %}" class="adm-nav-link {% if active_admin_tab == 'sales' %}active{% endif %}">Sales</a>
+        <a href="{% url 'shop:dashboard_inventory' %}" class="adm-nav-link {% if active_admin_tab == 'inventory' %}active{% endif %}">Inventory &amp; Products</a>
+        <a href="{% url 'shop:dashboard_accounts' %}" class="adm-nav-link {% if active_admin_tab == 'accounts' %}active{% endif %}">Accounts</a>
+        <a href="{% url 'shop:menu' %}" class="adm-nav-link">Storefront &rarr;</a>
+      </nav>
+
+      <div class="adm-user-bar">
+        <button
+          type="button"
+          class="btn btn-xs"
+          style="background: rgba(255,255,255,0.16); color: #fff;"
+          onclick="toggleTheme()"
+          data-theme-toggle
+          aria-label="Toggle color theme"
+        >
+          <span data-theme-icon>&#9790;</span>
+          <span data-theme-label>Dark</span>
+        </button>
+        <span class="badge {% if is_owner_user %}badge-owner{% else %}badge-staff{% endif %}" style="border: 1px solid rgba(255,255,255,0.25);">
+          {% if is_owner_user %}Owner{% else %}Staff{% endif %}: {{ user.username }}
+        </span>
+        <form method="post" action="{% url 'shop:logout' %}" style="margin: 0;">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-xs" style="background: rgba(255,255,255,0.16); color: #fff;">Sign Out</button>
+        </form>
+      </div>
+    </div>
+  </header>
+
+  <main class="adm-container">
+    {% if messages %}
+      <div class="adm-alerts" role="status">
+        {% for message in messages %}
+          <div class="adm-alert {% if 'error' in message.tags %}error{% endif %}">
+            <span>{{ message }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <script>
+    function syncThemeButtons() {
+      const isDark = document.documentElement.dataset.theme === 'dark';
+      document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(isDark));
+        const label = btn.querySelector('[data-theme-label]');
+        if (label) label.textContent = isDark ? 'Light' : 'Dark';
+        const icon = btn.querySelector('[data-theme-icon]');
+        if (icon) icon.textContent = isDark ? '☀' : '☾';
+      });
+    }
+
+    function toggleTheme() {
+      const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = next;
+      localStorage.setItem('kapecraft_theme', next);
+      syncThemeButtons();
+    }
+
+    syncThemeButtons();
+  </script>
+</body>
+</html>
